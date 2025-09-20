@@ -14,8 +14,10 @@ export const insertChatUserSchema = chatUserSchema.omit({ id: true, isOnline: tr
 // Chat Message
 export const chatMessageSchema = z.object({
   id: z.string(),
-  type: z.enum(["text", "sys"]), // text message or system message
-  text: z.string(),
+  type: z.enum(["text", "sys", "image"]), // text, system, or image message
+  text: z.string().optional(), // optional for image messages
+  imageData: z.string().optional(), // base64 image data for image messages
+  imageName: z.string().optional(), // original filename for image messages
   user: z.string(), // username
   avatar: z.string().optional(), // sender avatar
   timestamp: z.number(), // timestamp
