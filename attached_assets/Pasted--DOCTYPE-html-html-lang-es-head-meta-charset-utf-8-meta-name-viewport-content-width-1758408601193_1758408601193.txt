@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Ciro – Messaging App</title>
+
+<script src="https://cdn.tailwindcss.com?plugins=forms,typography,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/icon?family=Material+Icons" rel="stylesheet"/>
+
+<script>
+tailwind.config = {
+  darkMode: "class",
+  theme: {
+    extend: {
+      colors: {
+        primary: "#FF4500",
+        "background-light": "#F7F8FA",
+        "background-dark": "#18191A",
+        "sidebar-light": "#FFFFFF",
+        "sidebar-dark": "#242526",
+        "text-light": "#1C1E21",
+        "text-dark": "#E4E6EB",
+        "muted-light": "#65676B",
+        "muted-dark": "#B0B3B8",
+        "border-light": "#E4E6EB",
+        "border-dark": "#3A3B3C",
+      },
+      fontFamily: { display: ["Inter", "sans-serif"] },
+      borderRadius: { DEFAULT: "8px" },
+    },
+  },
+};
+</script>
+<style>
+  .material-icons{font-size:20px}
+  .nice-scroll::-webkit-scrollbar{width:10px}
+  .nice-scroll::-webkit-scrollbar-thumb{background:#2b2d31;border-radius:10px}
+  .bubble{max-width:78%;word-wrap:break-word;overflow-wrap:anywhere}
+</style>
+</head>
+
+<body class="font-display bg-background-light dark:bg-background-dark text-text-light dark:text-text-dark">
+<div class="flex h-screen">
+
+  <!-- SIDEBAR IZQUIERDA -->
+  <aside class="w-64 bg-sidebar-light dark:bg-sidebar-dark flex-shrink-0 flex flex-col border-r border-border-light dark:border-border-dark">
+    <div class="p-4 flex items-center justify-between border-b border-border-light dark:border-border-dark">
+      <div class="flex items-center">
+        <div class="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-bold">C</div>
+        <span class="ml-2 font-bold text-lg">Ciro</span>
+      </div>
+      <button id="toggleTheme" class="text-muted-light dark:text-muted-dark hover:text-text-light dark:hover:text-text-dark" title="Tema">
+        <span class="material-icons">dark_mode</span>
+      </button>
+    </div>
+
+    <!-- Perfil propio -->
+    <div class="p-4 border-b border-border-light dark:border-border-dark">
+      <div class="flex items-center">
+        <div class="relative">
+          <img id="meAvatar" alt="Me" class="w-10 h-10 rounded-full object-cover bg-primary/20" src="">
+          <span class="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-green-500 ring-2 ring-sidebar-light dark:ring-sidebar-dark"></span>
+        </div>
+        <div class="ml-2">
+          <p id="meName" class="text-sm font-semibold">—</p>
+          <p class="text-xs text-muted-light dark:text-muted-dark">Conectado</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Usuarios conectados -->
+    <div class="px-4 pt-4">
+      <div class="flex items-center justify-between px-2 text-xs font-semibold text-muted-light dark:text-muted-dark uppercase tracking-wider">
+        <span>Usuarios</span>
+      </div>
+      <ul id="usersList" class="mt-3 space-y-1 max-h-[55vh] overflow-y-auto nice-scroll"></ul>
+    </div>
+  </aside>
+
+  <!-- PANEL CENTRAL -->
+  <section class="flex-1 flex flex-col">
+    <header class="flex items-center justify-between p-4 border-b border-border-light dark:border-border-dark">
+      <div class="flex items-center">
+        <span class="font-bold text-muted-light dark:text-muted-dark text-xl leading-none">#</span>
+        <span class="ml-2 text-text-light dark:text-text-dark font-semibold">General</span>
+      </div>
+      <div class="flex items-center gap-4">
+        <span id="typing" class="text-xs text-primary h-4"></span>
+        <button class="text-muted-light dark:text-muted-dark hover:text-text-light dark:hover:text-text-dark"><span class="material-icons">search</span></button>
+        <button class="text-muted-light dark:text-muted-dark hover:text-text-light dark:hover:text-text-dark"><span class="material-icons">more_horiz</span></button>
+      </div>
+    </header>
+
+    <main id="messages" class="flex-1 overflow-y-auto p-6 nice-scroll">
+      <div class="text-center text-[11px] text-muted-light dark:text-muted-dark my-2">Bienvenido al chat global</div>
+    </main>
+
+    <footer class="p-4">
+      <div class="bg-sidebar-light dark:bg-sidebar-dark rounded-lg px-4 pt-2">
+        <form id="composer" class="flex items-center">
+          <input id="messageInput" class="flex-grow bg-transparent border-none focus:ring-0 text-sm placeholder-muted-light dark:placeholder-muted-dark pl-0" placeholder="Escribe un mensaje…" type="text" autocomplete="off"/>
+          <button class="ml-2 p-1.5 rounded-md bg-primary text-white hover:bg-primary/90" title="Enviar"><span class="material-icons">send</span></button>
+        </form>
+      </div>
+    </footer>
+  </section>
+
+  <!-- SIDEBAR DERECHA (información) -->
+  <aside class="w-80 bg-sidebar-light dark:bg-sidebar-dark flex-shrink-0 border-l border-border-light dark:border-border-dark hidden md:flex md:flex-col">
+    <header class="p-4 flex items-center justify-between border-b border-border-light dark:border-border-dark">
+      <h2 class="font-semibold">Group Detail</h2>
+      <button class="text-muted-light dark:text-muted-dark hover:text-text-light dark:hover:text-text-dark"><span class="material-icons">close</span></button>
+    </header>
+    <div class="flex-1 p-4 text-sm text-muted-light dark:text-muted-dark">
+      <p>Comparte mensajes en tiempo real. Tu avatar y estado se muestran a todos.</p>
+    </div>
+  </aside>
+</div>
+
+<!-- PANTALLA DE INICIO (elige nombre + avatar) -->
+<div id="onboard" class="fixed inset-0 bg-black/60 backdrop-blur-sm grid place-items-center">
+  <div class="w-full max-w-md bg-sidebar-light dark:bg-sidebar-dark rounded-2xl p-6 border border-border-light dark:border-border-dark">
+    <h3 class="text-lg font-semibold mb-4">Bienvenido a Ciro</h3>
+    <form id="onboardForm" class="space-y-4">
+      <div class="flex items-center gap-4">
+        <label class="relative cursor-pointer">
+          <input id="avatarInput" type="file" accept="image/*" class="hidden">
+          <img id="avatarPreview" class="w-16 h-16 rounded-full object-cover bg-primary/10" src="" alt="avatar"/>
+          <span class="absolute -bottom-1 -right-1 bg-primary text-white rounded-full p-1 material-icons" style="font-size:16px">edit</span>
+        </label>
+        <div class="flex-1">
+          <label class="text-sm text-muted-light dark:text-muted-dark">Tu nombre</label>
+          <input id="nameInput" class="mt-1 w-full rounded-md bg-background-light dark:bg-[#2a2b2e] border border-border-light dark:border-border-dark px-3 py-2 focus:ring-primary focus:border-primary" placeholder="Ej. Eliver" />
+        </div>
+      </div>
+      <button class="w-full py-2 rounded-lg bg-primary text-white hover:bg-primary/90">Entrar al chat</button>
+      <p class="text-xs text-muted-light dark:text-muted-dark">Puedes cambiar tu avatar más tarde recargando la página.</p>
+    </form>
+  </div>
+</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script>
+(() => {
+  // ===== helpers
+  const $ = s => document.querySelector(s);
+  const esc = s => String(s).replace(/[&<>"]/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;'}[m]));
+  const time = ts => new Date(ts).toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  const toDataURL = file => new Promise((res, rej)=>{
+    const fr = new FileReader();
+    fr.onload = () => res(fr.result);
+    fr.onerror = rej;
+    fr.readAsDataURL(file);
+  });
+
+  // ===== elements
+  const root = document.documentElement;
+  const toggleTheme = $("#toggleTheme");
+
+  const onboard = $("#onboard");
+  const onboardForm = $("#onboardForm");
+  const nameInput = $("#nameInput");
+  const avatarInput = $("#avatarInput");
+  const avatarPreview = $("#avatarPreview");
+
+  const meName = $("#meName");
+  const meAvatar = $("#meAvatar");
+  const usersList = $("#usersList");
+  const messagesEl = $("#messages");
+  const composer = $("#composer");
+  const input = $("#messageInput");
+  const typingEl = $("#typing");
+
+  // tema persistente
+  const savedTheme = localStorage.getItem("ciro_theme");
+  if(savedTheme==='dark'){ root.classList.add('dark'); }
+  toggleTheme.addEventListener("click", ()=>{
+    root.classList.toggle("dark");
+    localStorage.setItem("ciro_theme", root.classList.contains("dark") ? "dark" : "light");
+  });
+
+  // previsualización de avatar
+  let selectedAvatarDataURL = "";
+  avatarInput.addEventListener("change", async () => {
+    const f = avatarInput.files?.[0];
+    if(!f) return;
+    if(!/^image\//.test(f.type)) return alert("Selecciona una imagen");
+    if(f.size > 5*1024*1024) return alert("Imagen > 5MB");
+    selectedAvatarDataURL = await toDataURL(f);
+    avatarPreview.src = selectedAvatarDataURL;
+  });
+
+  // socket
+  const socket = io({ autoConnect: false });
+  let username = "Anónimo";
+
+  // envío de onboarding
+  onboardForm.addEventListener("submit", async (e)=>{
+    e.preventDefault();
+    username = (nameInput.value || "").trim() || "Anónimo";
+    // si no sube avatar, crea uno simple con inicial
+    if(!selectedAvatarDataURL){
+      // tiny SVG data URL con inicial
+      const ini = encodeURIComponent(username[0]?.toUpperCase() || "U");
+      selectedAvatarDataURL =
+        `data:image/svg+xml;utf8,` +
+        `<svg xmlns='http://www.w3.org/2000/svg' width='128' height='128'>`+
+        `<rect width='100%' height='100%' fill='%23FF4500'/>`+
+        `<text x='50%' y='58%' font-size='64' text-anchor='middle' fill='white' font-family='Inter' font-weight='700'>${ini}</text>`+
+        `</svg>`;
+    }
+    // pinta perfil propio
+    meName.textContent = username;
+    meAvatar.src = selectedAvatarDataURL;
+    // conecta socket y hace join
+    socket.connect();
+    socket.emit("join", { username, avatar: selectedAvatarDataURL });
+    // cierra overlay
+    onboard.classList.add("hidden");
+  });
+
+  // render usuarios
+  socket.on("users:list", (list)=>{
+    usersList.innerHTML = "";
+    list.forEach(u=>{
+      const li = document.createElement("li");
+      li.className = "flex items-center gap-2 px-2 py-2 rounded hover:bg-gray-100 dark:hover:bg-gray-700";
+      li.innerHTML = `
+        <div class="relative">
+          <img class="w-7 h-7 rounded-full object-cover" src="${u.avatar || ''}" alt="${esc(u.username)}"/>
+          <span class="absolute bottom-0 right-0 h-2 w-2 rounded-full bg-green-500 ring-2 ring-sidebar-light dark:ring-sidebar-dark"></span>
+        </div>
+        <span class="text-sm">${esc(u.username)}</span>`;
+      usersList.appendChild(li);
+    });
+  });
+
+  // render mensajes
+  socket.on("chat:message", (msg)=>{
+    if(msg.type==="sys"){
+      const el = document.createElement("div");
+      el.className = "text-center text-[11px] text-muted-light dark:text-muted-dark my-2";
+      el.textContent = `${msg.text} • ${time(msg.ts)}`;
+      messagesEl.appendChild(el);
+    } else if(msg.type==="text"){
+      const mine = msg.user === username;
+      const wrap = document.createElement("div");
+      wrap.className = "flex " + (mine ? "justify-end":"items-start gap-2");
+      wrap.innerHTML = mine
+        ? `<div class="bubble bg-primary text-white rounded-2xl rounded-br-sm px-4 py-3 shadow border border-black/10">
+             <div class="leading-relaxed">${esc(msg.text)}</div>
+             <div class="text-[10px] text-white/80 text-right mt-1">${time(msg.ts)}</div>
+           </div>`
+        : `<div>
+             <div class="text-xs text-muted-light dark:text-muted-dark mb-1">${esc(msg.user)}</div>
+             <div class="bubble bg-sidebar-light dark:bg-[#303338] rounded-2xl rounded-bl-sm px-3 py-3 border border-border-light dark:border-border-dark">
+               <div class="leading-relaxed">${esc(msg.text)}</div>
+               <div class="text-[10px] text-muted-light dark:text-muted-dark text-right mt-1">${time(msg.ts)}</div>
+             </div>
+           </div>`;
+      messagesEl.appendChild(wrap);
+    }
+    messagesEl.scrollTop = messagesEl.scrollHeight;
+  });
+
+  // typing
+  let typingTimer;
+  input.addEventListener("input", ()=>{
+    socket.emit("chat:typing", true);
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(()=>socket.emit("chat:typing", false), 900);
+  });
+  socket.on("chat:typing",(arr)=>{
+    const who = (arr||[]).filter(n=>n!==username);
+    typingEl.textContent = who.length ? `${who.join(", ")} está escribiendo…` : "";
+  });
+
+  // enviar mensaje
+  composer.addEventListener("submit",(e)=>{
+    e.preventDefault();
+    const text = input.value.trim();
+    if(!text) return;
+    socket.emit("chat:text", text);
+    input.value = "";
+  });
+})();
+</script>
+</body>
+</html>
