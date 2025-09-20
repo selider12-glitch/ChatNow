@@ -104,6 +104,54 @@ export async function registerRoutes(app: Express): Promise<Server> {
       }
     });
 
+    // Handle image messages
+    socket.on("chat:image", async (data: { imageData: string; imageName: string; text?: string }) => {
+      try {
+        const user = connectedUsers.get(socket.id);
+        if (!user) {
+          socket.emit("error", "Please join the chat first");
+          return;
+        }
+
+        if (!data.imageData || !data.imageName) {
+          socket.emit("error", "Invalid image data");
+          return;
+        }
+
+        // Basic validation for image data (should be a data URL)
+        if (!data.imageData.startsWith('data:image/')) {
+          socket.emit("error", "Invalid image format");
+          return;
+        }
+
+        // Check image size (limit to ~2MB base64, which is about 1.5MB actual image)
+        if (data.imageData.length > 2 * 1024 * 1024) {
+          socket.emit("error", "Image too large (max 1.5MB)");
+          return;
+        }
+
+        const messageData = {
+          type: "image" as const,
+          text: data.text || "",
+          imageData: data.imageData,
+          imageName: data.imageName,
+          user: user.username,
+          avatar: user.avatar,
+        };
+
+        const validation = insertChatMessageSchema.parse(messageData);
+        const message = await storage.addMessage(validation);
+        
+        // Broadcast message to all connected users
+        io.emit("chat:message", message);
+        
+        console.log(`Image from ${user.username}: ${data.imageName}`);
+      } catch (error) {
+        console.error("Error in chat:image:", error);
+        socket.emit("error", "Error sending image");
+      }
+    });
+
     // Handle typing indicators
     socket.on("chat:typing", async (isTyping: boolean) => {
       try {
