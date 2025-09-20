@@ -11,8 +11,10 @@ interface ChatUser {
 
 interface ChatMessage {
   id: string;
-  type: "text" | "sys";
-  text: string;
+  type: "text" | "sys" | "image";
+  text?: string;
+  imageData?: string;
+  imageName?: string;
   user: string;
   avatar?: string;
   timestamp: number;
@@ -46,6 +48,7 @@ export default function ChatPage() {
   const messagesEndRef = useRef<HTMLDivElement>(null);
   const typingTimerRef = useRef<NodeJS.Timeout>();
   const avatarInputRef = useRef<HTMLInputElement>(null);
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   // Theme effect
   useEffect(() => {
@@ -164,6 +167,45 @@ export default function ChatPage() {
 
     socket.emit("chat:text", text);
     setMessageInput("");
+  };
+
+  const handleImageSelect = async (event: React.ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0];
+    if (!file || !socket) return;
+
+    if (!file.type.startsWith("image/")) {
+      alert("Por favor selecciona una imagen");
+      return;
+    }
+
+    if (file.size > 1.5 * 1024 * 1024) {
+      alert("Imagen demasiado grande (máximo 1.5MB)");
+      return;
+    }
+
+    try {
+      const reader = new FileReader();
+      reader.onload = (e) => {
+        const imageData = e.target?.result as string;
+        if (imageData) {
+          socket.emit("chat:image", {
+            imageData,
+            imageName: file.name,
+            text: messageInput.trim() || undefined
+          });
+          setMessageInput("");
+        }
+      };
+      reader.readAsDataURL(file);
+    } catch (error) {
+      console.error("Error reading image:", error);
+      alert("Error al procesar la imagen");
+    }
+
+    // Reset file input
+    if (imageInputRef.current) {
+      imageInputRef.current.value = "";
+    }
   };
 
   const handleTyping = () => {
@@ -358,7 +400,21 @@ export default function ChatPage() {
                 return (
                   <div key={message.id} className="flex justify-end mb-4" data-testid={`message-${message.id}`}>
                     <div className="bubble bg-primary text-white rounded-2xl rounded-br-sm px-4 py-3 shadow border border-black/10">
-                      <div className="leading-relaxed">{esc(message.text)}</div>
+                      {message.type === "image" && message.imageData && (
+                        <div className="mb-2">
+                          <img 
+                            src={message.imageData} 
+                            alt={message.imageName || "Imagen"}
+                            className="max-w-xs max-h-64 rounded-lg object-cover"
+                          />
+                          {message.imageName && (
+                            <div className="text-[10px] text-white/60 mt-1">{message.imageName}</div>
+                          )}
+                        </div>
+                      )}
+                      {message.text && (
+                        <div className="leading-relaxed">{esc(message.text)}</div>
+                      )}
                       <div className="text-[10px] text-white/80 text-right mt-1">
                         {formatTime(message.timestamp)}
                       </div>
@@ -373,7 +429,21 @@ export default function ChatPage() {
                         {esc(message.user)}
                       </div>
                       <div className="bubble bg-sidebar-light dark:bg-[#303338] rounded-2xl rounded-bl-sm px-3 py-3 border border-border-light dark:border-border-dark">
-                        <div className="leading-relaxed">{esc(message.text)}</div>
+                        {message.type === "image" && message.imageData && (
+                          <div className="mb-2">
+                            <img 
+                              src={message.imageData} 
+                              alt={message.imageName || "Imagen"}
+                              className="max-w-xs max-h-64 rounded-lg object-cover"
+                            />
+                            {message.imageName && (
+                              <div className="text-[10px] text-muted-light dark:text-muted-dark mt-1">{message.imageName}</div>
+                            )}
+                          </div>
+                        )}
+                        {message.text && (
+                          <div className="leading-relaxed">{esc(message.text)}</div>
+                        )}
                         <div className="text-[10px] text-muted-light dark:text-muted-dark text-right mt-1">
                           {formatTime(message.timestamp)}
                         </div>
@@ -389,6 +459,23 @@ export default function ChatPage() {
           <footer className="p-4">
             <div className="bg-sidebar-light dark:bg-sidebar-dark rounded-lg px-4 pt-2">
               <form onSubmit={handleSendMessage} className="flex items-center">
+                <input
+                  ref={imageInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleImageSelect}
+                  className="hidden"
+                  data-testid="input-image"
+                />
+                <button
+                  type="button"
+                  onClick={() => imageInputRef.current?.click()}
+                  className="mr-2 p-1.5 rounded-md text-muted-light dark:text-muted-dark hover:text-text-light dark:hover:text-text-dark hover:bg-gray-100 dark:hover:bg-gray-700"
+                  title="Enviar imagen"
+                  data-testid="button-image"
+                >
+                  <span className="material-icons">image</span>
+                </button>
                 <input
                   value={messageInput}
                   onChange={(e) => {
