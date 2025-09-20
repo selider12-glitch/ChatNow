@@ -139,7 +139,13 @@ export default function ChatPage() {
     });
 
     newSocket.on("chat:message", (message: ChatMessage) => {
-      setMessages(prev => [...prev, message]);
+      setMessages(prev => {
+        // Avoid duplicates by checking if message already exists
+        if (prev.find(m => m.id === message.id)) {
+          return prev;
+        }
+        return [...prev, message];
+      });
     });
 
     newSocket.on("chat:history", (history: ChatMessage[]) => {
