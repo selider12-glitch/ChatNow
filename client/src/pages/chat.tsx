@@ -1,12 +1,5 @@
 import { useState, useEffect, useRef } from "react";
 import { io, Socket } from "socket.io-client";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
-import { Badge } from "@/components/ui/badge";
-import { Card, CardContent, CardHeader, CardFooter } from "@/components/ui/card";
-import { Textarea } from "@/components/ui/textarea";
-import { Moon, Sun, Send, Search, MoreHorizontal, Edit, X } from "lucide-react";
 
 interface ChatUser {
   id: string;
@@ -32,7 +25,7 @@ export default function ChatPage() {
   const [isDarkMode, setIsDarkMode] = useState(() => {
     if (typeof window !== "undefined") {
       const saved = localStorage.getItem("ciro_theme");
-      return saved === "dark" || (!saved && window.matchMedia("(prefers-color-scheme: dark)").matches);
+      return saved === "dark";
     }
     return false;
   });
@@ -106,11 +99,11 @@ export default function ChatPage() {
     const initial = name.charAt(0).toUpperCase() || "U";
     const svgString = `
       <svg xmlns='http://www.w3.org/2000/svg' width='128' height='128'>
-        <rect width='100%' height='100%' fill='hsl(217, 91%, 60%)'/>
-        <text x='50%' y='58%' font-size='64' text-anchor='middle' fill='white' font-family='Inter, sans-serif' font-weight='700'>${initial}</text>
+        <rect width='100%' height='100%' fill='#FF4500'/>
+        <text x='50%' y='58%' font-size='64' text-anchor='middle' fill='white' font-family='Inter' font-weight='700'>${initial}</text>
       </svg>
     `;
-    return `data:image/svg+xml;base64,${btoa(svgString)}`;
+    return `data:image/svg+xml;utf8,${encodeURIComponent(svgString)}`;
   };
 
   const handleJoinChat = async (e: React.FormEvent) => {
@@ -191,262 +184,256 @@ export default function ChatPage() {
     });
   };
 
+  const esc = (s: string) => {
+    return String(s).replace(/[&<>"]/g, (m) => {
+      const map: { [key: string]: string } = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;'
+      };
+      return map[m];
+    });
+  };
+
   if (showOnboard) {
     return (
       <div className="fixed inset-0 bg-black/60 backdrop-blur-sm grid place-items-center">
-        <Card className="w-full max-w-md">
-          <CardHeader>
-            <h3 className="text-lg font-semibold">Bienvenido a Ciro</h3>
-          </CardHeader>
-          <CardContent>
-            <form onSubmit={handleJoinChat} className="space-y-4">
-              <div className="flex items-center gap-4">
-                <label className="relative cursor-pointer">
-                  <input
-                    ref={avatarInputRef}
-                    type="file"
-                    accept="image/*"
-                    onChange={handleAvatarChange}
-                    className="hidden"
-                    data-testid="input-avatar"
-                  />
-                  <Avatar className="w-16 h-16">
-                    <AvatarImage src={avatarPreview} />
-                    <AvatarFallback className="bg-primary/10">
-                      {nameInput ? nameInput[0]?.toUpperCase() : "U"}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="absolute -bottom-1 -right-1 bg-primary text-white rounded-full p-1">
-                    <Edit className="w-4 h-4" />
-                  </div>
-                </label>
-                <div className="flex-1">
-                  <label className="text-sm text-muted-foreground">Tu nombre</label>
-                  <Input
-                    value={nameInput}
-                    onChange={(e) => setNameInput(e.target.value)}
-                    placeholder="Ej. Eliver"
-                    className="mt-1"
-                    data-testid="input-username"
-                  />
-                </div>
+        <div className="w-full max-w-md bg-sidebar-light dark:bg-sidebar-dark rounded-2xl p-6 border border-border-light dark:border-border-dark">
+          <h3 className="text-lg font-semibold mb-4">Bienvenido a Ciro</h3>
+          <form onSubmit={handleJoinChat} className="space-y-4">
+            <div className="flex items-center gap-4">
+              <label className="relative cursor-pointer">
+                <input
+                  ref={avatarInputRef}
+                  type="file"
+                  accept="image/*"
+                  onChange={handleAvatarChange}
+                  className="hidden"
+                  data-testid="input-avatar"
+                />
+                <img 
+                  className="w-16 h-16 rounded-full object-cover bg-primary/10"
+                  src={avatarPreview}
+                  alt="avatar"
+                />
+                <span className="absolute -bottom-1 -right-1 bg-primary text-white rounded-full p-1 material-icons" style={{fontSize: '16px'}}>
+                  edit
+                </span>
+              </label>
+              <div className="flex-1">
+                <label className="text-sm text-muted-light dark:text-muted-dark">Tu nombre</label>
+                <input
+                  value={nameInput}
+                  onChange={(e) => setNameInput(e.target.value)}
+                  className="mt-1 w-full rounded-md bg-background-light dark:bg-[#2a2b2e] border border-border-light dark:border-border-dark px-3 py-2 focus:ring-primary focus:border-primary"
+                  placeholder="Ej. Eliver"
+                  data-testid="input-username"
+                />
               </div>
-              <Button type="submit" className="w-full" data-testid="button-join-chat">
-                Entrar al chat
-              </Button>
-              <p className="text-xs text-muted-foreground">
-                Puedes cambiar tu avatar más tarde recargando la página.
-              </p>
-            </form>
-          </CardContent>
-        </Card>
+            </div>
+            <button type="submit" className="w-full py-2 rounded-lg bg-primary text-white hover:bg-primary/90" data-testid="button-join-chat">
+              Entrar al chat
+            </button>
+            <p className="text-xs text-muted-light dark:text-muted-dark">
+              Puedes cambiar tu avatar más tarde recargando la página.
+            </p>
+          </form>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex h-screen">
-      {/* SIDEBAR IZQUIERDA */}
-      <aside className="w-64 bg-sidebar flex-shrink-0 flex flex-col border-r border-sidebar-border">
-        <div className="p-4 flex items-center justify-between border-b border-sidebar-border">
-          <div className="flex items-center">
-            <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-bold">
-              C
+    <div className="font-display bg-background-light dark:bg-background-dark text-text-light dark:text-text-dark">
+      <div className="flex h-screen">
+        {/* SIDEBAR IZQUIERDA */}
+        <aside className="w-64 bg-sidebar-light dark:bg-sidebar-dark flex-shrink-0 flex flex-col border-r border-border-light dark:border-border-dark">
+          <div className="p-4 flex items-center justify-between border-b border-border-light dark:border-border-dark">
+            <div className="flex items-center">
+              <div className="w-8 h-8 rounded-full bg-primary flex items-center justify-center text-white font-bold">C</div>
+              <span className="ml-2 font-bold text-lg">Ciro</span>
             </div>
-            <span className="ml-2 font-bold text-lg">Ciro</span>
+            <button 
+              onClick={toggleTheme}
+              className="text-muted-light dark:text-muted-dark hover:text-text-light dark:hover:text-text-dark" 
+              title="Tema"
+              data-testid="button-theme-toggle"
+            >
+              <span className="material-icons">dark_mode</span>
+            </button>
           </div>
-          <Button
-            variant="ghost"
-            size="icon"
-            onClick={toggleTheme}
-            title="Tema"
-            data-testid="button-theme-toggle"
-          >
-            {isDarkMode ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
-          </Button>
-        </div>
 
-        {/* Perfil propio */}
-        <div className="p-4 border-b border-sidebar-border">
-          <div className="flex items-center">
-            <div className="relative">
-              <Avatar className="w-10 h-10">
-                <AvatarImage src={avatar} />
-                <AvatarFallback>{username[0]?.toUpperCase()}</AvatarFallback>
-              </Avatar>
-              <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-status-online ring-2 ring-sidebar"></span>
+          {/* Perfil propio */}
+          <div className="p-4 border-b border-border-light dark:border-border-dark">
+            <div className="flex items-center">
+              <div className="relative">
+                <img 
+                  alt="Me" 
+                  className="w-10 h-10 rounded-full object-cover bg-primary/20" 
+                  src={avatar}
+                />
+                <span className="absolute bottom-0 right-0 h-2.5 w-2.5 rounded-full bg-green-500 ring-2 ring-sidebar-light dark:ring-sidebar-dark"></span>
+              </div>
+              <div className="ml-2">
+                <p className="text-sm font-semibold" data-testid="text-my-username">{username}</p>
+                <p className="text-xs text-muted-light dark:text-muted-dark">
+                  {isConnected ? "Conectado" : "Desconectado"}
+                </p>
+              </div>
             </div>
-            <div className="ml-2">
-              <p className="text-sm font-semibold" data-testid="text-my-username">{username}</p>
-              <p className="text-xs text-muted-foreground">
-                {isConnected ? "Conectado" : "Desconectado"}
-              </p>
+          </div>
+
+          {/* Usuarios conectados */}
+          <div className="px-4 pt-4">
+            <div className="flex items-center justify-between px-2 text-xs font-semibold text-muted-light dark:text-muted-dark uppercase tracking-wider">
+              <span>Usuarios</span>
             </div>
-          </div>
-        </div>
-
-        {/* Usuarios conectados */}
-        <div className="px-4 pt-4 flex-1">
-          <div className="flex items-center justify-between px-2 text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-            <span>Usuarios</span>
-            <Badge variant="secondary" className="text-xs">{users.length}</Badge>
-          </div>
-          <ul className="mt-3 space-y-1 max-h-[55vh] overflow-y-auto" data-testid="list-users">
-            {users.map((user) => (
-              <li
-                key={user.id}
-                className="flex items-center gap-2 px-2 py-2 rounded hover-elevate"
-                data-testid={`user-item-${user.username}`}
-              >
-                <div className="relative">
-                  <Avatar className="w-7 h-7">
-                    <AvatarImage src={user.avatar} />
-                    <AvatarFallback className="text-xs">
-                      {user.username[0]?.toUpperCase()}
-                    </AvatarFallback>
-                  </Avatar>
-                  <span className={`absolute bottom-0 right-0 h-2 w-2 rounded-full ring-2 ring-sidebar ${
-                    user.isOnline ? "bg-status-online" : "bg-status-offline"
-                  }`}></span>
-                </div>
-                <span className="text-sm truncate">{user.username}</span>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </aside>
-
-      {/* PANEL CENTRAL */}
-      <section className="flex-1 flex flex-col">
-        <header className="flex items-center justify-between p-4 border-b border-border">
-          <div className="flex items-center">
-            <span className="font-bold text-muted-foreground text-xl leading-none">#</span>
-            <span className="ml-2 font-semibold">General</span>
-          </div>
-          <div className="flex items-center gap-4">
-            <span className="text-xs text-primary h-4" data-testid="text-typing">
-              {typingUsers.length > 0 && (
-                `${typingUsers.filter(u => u !== username).join(", ")} está escribiendo...`
-              )}
-            </span>
-            <Button variant="ghost" size="icon">
-              <Search className="h-5 w-5" />
-            </Button>
-            <Button variant="ghost" size="icon">
-              <MoreHorizontal className="h-5 w-5" />
-            </Button>
-          </div>
-        </header>
-
-        <main className="flex-1 overflow-y-auto p-6" data-testid="messages-container">
-          <div className="text-center text-xs text-muted-foreground my-2">
-            Bienvenido al chat global
-          </div>
-          
-          {messages.map((message) => {
-            if (message.type === "sys") {
-              return (
-                <div
-                  key={message.id}
-                  className="text-center text-xs text-muted-foreground my-2"
-                  data-testid={`message-system-${message.id}`}
+            <ul className="mt-3 space-y-1 max-h-[55vh] overflow-y-auto nice-scroll" data-testid="list-users">
+              {users.map((user) => (
+                <li
+                  key={user.id}
+                  className="flex items-center gap-2 px-2 py-2 rounded hover:bg-gray-100 dark:hover:bg-gray-700"
+                  data-testid={`user-item-${user.username}`}
                 >
-                  {message.text} • {formatTime(message.timestamp)}
-                </div>
-              );
-            }
+                  <div className="relative">
+                    <img 
+                      className="w-7 h-7 rounded-full object-cover" 
+                      src={user.avatar} 
+                      alt={esc(user.username)}
+                    />
+                    <span className="absolute bottom-0 right-0 h-2 w-2 rounded-full bg-green-500 ring-2 ring-sidebar-light dark:ring-sidebar-dark"></span>
+                  </div>
+                  <span className="text-sm">{esc(user.username)}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </aside>
 
-            const isMyMessage = message.user === username;
+        {/* PANEL CENTRAL */}
+        <section className="flex-1 flex flex-col">
+          <header className="flex items-center justify-between p-4 border-b border-border-light dark:border-border-dark">
+            <div className="flex items-center">
+              <span className="font-bold text-muted-light dark:text-muted-dark text-xl leading-none">#</span>
+              <span className="ml-2 text-text-light dark:text-text-dark font-semibold">General</span>
+            </div>
+            <div className="flex items-center gap-4">
+              <span className="text-xs text-primary h-4" data-testid="text-typing">
+                {typingUsers.length > 0 && 
+                  typingUsers.filter(u => u !== username).length > 0 &&
+                  `${typingUsers.filter(u => u !== username).join(", ")} está escribiendo...`
+                }
+              </span>
+              <button className="text-muted-light dark:text-muted-dark hover:text-text-light dark:hover:text-text-dark">
+                <span className="material-icons">search</span>
+              </button>
+              <button className="text-muted-light dark:text-muted-dark hover:text-text-light dark:hover:text-text-dark">
+                <span className="material-icons">more_horiz</span>
+              </button>
+            </div>
+          </header>
+
+          <main className="flex-1 overflow-y-auto p-6 nice-scroll" data-testid="messages-container">
+            <div className="text-center text-[11px] text-muted-light dark:text-muted-dark my-2">
+              Bienvenido al chat global
+            </div>
             
-            return (
-              <div
-                key={message.id}
-                className={`flex mb-4 ${isMyMessage ? "justify-end" : "items-start gap-2"}`}
-                data-testid={`message-${message.id}`}
-              >
-                {isMyMessage ? (
-                  <div className="max-w-[78%] bg-primary text-primary-foreground rounded-2xl rounded-br-sm px-4 py-3 shadow border border-black/10">
-                    <div className="leading-relaxed">{message.text}</div>
-                    <div className="text-xs opacity-80 text-right mt-1">
-                      {formatTime(message.timestamp)}
+            {messages.map((message) => {
+              if (message.type === "sys") {
+                return (
+                  <div
+                    key={message.id}
+                    className="text-center text-[11px] text-muted-light dark:text-muted-dark my-2"
+                    data-testid={`message-system-${message.id}`}
+                  >
+                    {message.text} • {formatTime(message.timestamp)}
+                  </div>
+                );
+              }
+
+              const isMyMessage = message.user === username;
+              
+              if (isMyMessage) {
+                return (
+                  <div key={message.id} className="flex justify-end mb-4" data-testid={`message-${message.id}`}>
+                    <div className="bubble bg-primary text-white rounded-2xl rounded-br-sm px-4 py-3 shadow border border-black/10">
+                      <div className="leading-relaxed">{esc(message.text)}</div>
+                      <div className="text-[10px] text-white/80 text-right mt-1">
+                        {formatTime(message.timestamp)}
+                      </div>
                     </div>
                   </div>
-                ) : (
-                  <>
-                    <Avatar className="w-8 h-8 mt-1">
-                      <AvatarImage src={message.avatar} />
-                      <AvatarFallback className="text-xs">
-                        {message.user[0]?.toUpperCase()}
-                      </AvatarFallback>
-                    </Avatar>
-                    <div className="flex-1">
-                      <div className="text-xs text-muted-foreground mb-1">
-                        {message.user}
+                );
+              } else {
+                return (
+                  <div key={message.id} className="flex items-start gap-2 mb-4" data-testid={`message-${message.id}`}>
+                    <div>
+                      <div className="text-xs text-muted-light dark:text-muted-dark mb-1">
+                        {esc(message.user)}
                       </div>
-                      <div className="max-w-[78%] bg-card rounded-2xl rounded-bl-sm px-3 py-3 border border-card-border">
-                        <div className="leading-relaxed">{message.text}</div>
-                        <div className="text-xs text-muted-foreground text-right mt-1">
+                      <div className="bubble bg-sidebar-light dark:bg-[#303338] rounded-2xl rounded-bl-sm px-3 py-3 border border-border-light dark:border-border-dark">
+                        <div className="leading-relaxed">{esc(message.text)}</div>
+                        <div className="text-[10px] text-muted-light dark:text-muted-dark text-right mt-1">
                           {formatTime(message.timestamp)}
                         </div>
                       </div>
                     </div>
-                  </>
-                )}
-              </div>
-            );
-          })}
-          <div ref={messagesEndRef} />
-        </main>
+                  </div>
+                );
+              }
+            })}
+            <div ref={messagesEndRef} />
+          </main>
 
-        <footer className="p-4">
-          <Card>
-            <CardContent className="p-2">
-              <form onSubmit={handleSendMessage} className="flex items-center gap-2">
-                <Input
+          <footer className="p-4">
+            <div className="bg-sidebar-light dark:bg-sidebar-dark rounded-lg px-4 pt-2">
+              <form onSubmit={handleSendMessage} className="flex items-center">
+                <input
                   value={messageInput}
                   onChange={(e) => {
                     setMessageInput(e.target.value);
                     handleTyping();
                   }}
+                  className="flex-grow bg-transparent border-none focus:ring-0 text-sm placeholder-muted-light dark:placeholder-muted-dark pl-0"
                   placeholder="Escribe un mensaje…"
-                  className="border-none focus-visible:ring-0 bg-transparent"
+                  type="text"
+                  autoComplete="off"
                   data-testid="input-message"
                 />
-                <Button 
-                  type="submit" 
-                  size="icon" 
-                  disabled={!messageInput.trim()}
+                <button 
+                  type="submit"
+                  className="ml-2 p-1.5 rounded-md bg-primary text-white hover:bg-primary/90" 
+                  title="Enviar"
                   data-testid="button-send"
                 >
-                  <Send className="h-4 w-4" />
-                </Button>
+                  <span className="material-icons">send</span>
+                </button>
               </form>
-            </CardContent>
-          </Card>
-        </footer>
-      </section>
+            </div>
+          </footer>
+        </section>
 
-      {/* SIDEBAR DERECHA */}
-      <aside className="w-80 bg-sidebar flex-shrink-0 border-l border-sidebar-border hidden md:flex md:flex-col">
-        <header className="p-4 flex items-center justify-between border-b border-sidebar-border">
-          <h2 className="font-semibold">Group Detail</h2>
-          <Button variant="ghost" size="icon">
-            <X className="h-5 w-5" />
-          </Button>
-        </header>
-        <div className="flex-1 p-4 text-sm text-muted-foreground">
-          <p>
-            Comparte mensajes en tiempo real. Tu avatar y estado se muestran a todos.
-          </p>
-          <div className="mt-4 space-y-2">
-            <div className="text-xs font-semibold uppercase tracking-wider">Estadísticas</div>
-            <div className="text-xs">
-              <div>Usuarios conectados: {users.length}</div>
-              <div>Mensajes totales: {messages.length}</div>
+        {/* SIDEBAR DERECHA (información) */}
+        <aside className="w-80 bg-sidebar-light dark:bg-sidebar-dark flex-shrink-0 border-l border-border-light dark:border-border-dark hidden md:flex md:flex-col">
+          <header className="p-4 flex items-center justify-between border-b border-border-light dark:border-border-dark">
+            <h2 className="font-semibold">Group Detail</h2>
+            <button className="text-muted-light dark:text-muted-dark hover:text-text-light dark:hover:text-text-dark">
+              <span className="material-icons">close</span>
+            </button>
+          </header>
+          <div className="flex-1 p-4 text-sm text-muted-light dark:text-muted-dark">
+            <p>Comparte mensajes en tiempo real. Tu avatar y estado se muestran a todos.</p>
+            <div className="mt-4 space-y-2">
+              <div className="text-xs font-semibold uppercase tracking-wider">Estadísticas</div>
+              <div className="text-xs">
+                <div>Usuarios conectados: {users.length}</div>
+                <div>Mensajes totales: {messages.length}</div>
+              </div>
             </div>
           </div>
-        </div>
-      </aside>
+        </aside>
+      </div>
     </div>
   );
 }
